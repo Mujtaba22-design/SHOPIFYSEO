@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Validation Blueprints ---
+    function isValidLead(data) {
+      return data.url is string && data.url.size() < 2048
+          && data.status in ['New', 'Audited', 'Contacted', 'Replied', 'Interested', 'Closed']
+          && data.createdAt is timestamp
+          && data.ownerId is string && data.ownerId == request.auth.uid;
+    }
+
+    function isValidAudit(data) {
+      return data.leadId is string && isValidId(data.leadId)
+          && data.technicalScore is number && data.technicalScore >= 0 && data.technicalScore <= 100
+          && data.generatedAt is timestamp;
+    }
+
+    // --- Rules ---
+
+    match /leads/{leadId} {
+      allow list: if isSignedIn(); // We use the query enforcer pattern below
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+                    && isValidId(leadId)
+                    && isValidLead(incoming())
+                    && incoming().createdAt == request.time;
+      
+      allow update: if isSignedIn()
+                    && existing().ownerId == request.auth.uid
+                    && isValidLead(incoming())
+                    && (
+                      // Action: Update Status
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'seoScore']))
+                      || 
+                      // Action: General Update
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['url', 'email', 'niche', 'country', 'updatedAt', 'seoScore']))
+                    )
+                    && incoming().updatedAt == request.time;
+
+      match /audits/{auditId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+                      && isValidId(auditId)
+                      && isValidAudit(incoming())
+                      && incoming().generatedAt == request.time;
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        const protect = (obj) => {
+          try {
+            if (!obj) return;
+            const descriptor = Object.getOwnPropertyDescriptor(obj, 'fetch');
+            if (descriptor && !descriptor.configurable) return;
+            
+            const originalFetch = obj.fetch;
+            // Only protect if it's already a function (standard fetch)
+            if (typeof originalFetch === 'function') {
+              Object.defineProperty(obj, 'fetch', {
+                configurable: true,
+                enumerable: true,
+                get: () => originalFetch,
+                set: (v) => {
+                  console.warn('Attempted to overwrite fetch ignored');
+                }
+              });
+            }
+          } catch (e) {}
+        };
+        protect(window);
+        if (typeof Window !== 'undefined' && Window.prototype) protect(Window.prototype);
+        if (typeof globalThis !== 'undefined') protect(globalThis);
+        if (typeof self !== 'undefined') protect(self);
+      })();
+    </script>
+    <title>My Google AI Studio App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Shopify Lead",
+      "description": "A detected Shopify store with initial discovery info.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "description": "Full store URL" },
+        "email": { "type": "string", "description": "Extracted business email" },
+        "niche": { "type": "string", "description": "Niche keyword used for discovery" },
+        "country": { "type": "string", "description": "Target country" },
+        "isShopify": { "type": "boolean" },
+        "status": { 
+          "type": "string", 
+          "enum": ["New", "Audited", "Contacted", "Replied", "Interested", "Closed"],
+          "description": "CRM status of the lead"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "seoScore": { "type": "number", "description": "Overall SEO health score 0-100" },
+        "ownerId": { "type": "string", "description": "UID of the user who owns this lead" }
+      },
+      "required": ["url", "status", "createdAt", "ownerId"]
+    },
+    "Audit": {
+      "title": "SEO Audit",
+      "description": "Detailed SEO audit results for a lead.",
+      "type": "object",
+      "properties": {
+        "leadId": { "type": "string" },
+        "technicalScore": { "type": "number" },
+        "contentScore": { "type": "number" },
+        "issues": {
+          "type": "object",
+          "properties": {
+            "missingMetaTitles": { "type": "boolean" },
+            "missingH1": { "type": "boolean" },
+            "pageSpeed": { "type": "string" },
+            "schemaDetected": { "type": "boolean" },
+            "thinContent": { "type": "boolean" },
+            "imageAltMissing": { "type": "boolean" }
+          }
+        },
+        "outreachHooks": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "personalizedEmail": { "type": "string" },
+        "generatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of all business leads."
+    },
+    "/leads/{leadId}/audits/{auditId}": {
+      "schema": "Audit",
+      "description": "History of audits for a specific lead."
+    }
+  }
+}
